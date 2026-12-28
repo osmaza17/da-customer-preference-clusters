@@ -1,3 +1,15 @@
+# [[28 12 2026]]
+
+## Proyecto de DA: repositorio público en GitHub
+
+- Sesión: 6edf46b5-3b06-4c81-b8ea-d89051925d5f
+- Hora: 23:25
+- Duración: 8 min
+- CREADO el repositorio público `osmaza17/da-customer-preference-clusters` con la carpeta `DA/DA Project` entera, a petición de Óscar. La carpeta es ahora un repositorio git.
+- A CONFIRMAR: para la entrega, los profesores clonan un repositorio y ejecutan `evaluation.py` en su raíz, y aquí el código está en `Code`.
+
+___
+
 # [[26 12 2026]]
 
 ## Proyecto de DA: el roadmap por objetivos

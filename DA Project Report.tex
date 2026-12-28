@@ -28,7 +28,7 @@
 \makeatother
 \title{Clustering and modeling customer preferences}
 \author{Henrik Berger, Óscar Martínez Zamora and Pierre Simon (group 8)}
-\date{Decision Aid, ORRA mention, CentraleSupélec, 2026-2027. Working version of 28 December 2026.}
+\date{Decision Aid, ORRA mention, CentraleSupélec, 2026-2027. Working version of 29 December 2026.}
 
 \begin{document}
 \maketitle
@@ -36,8 +36,8 @@
 \begin{recuadro}{The project in four sentences}
 We receive choices between two products, without the name of the customer, and we find the groups of customers and what each group values.
 A mixed-integer program (MIP) solves \texttt{dataset\_4} exactly in a few seconds: it explains 100\,\% of the 2000 pairs and recovers the real clusters almost perfectly.
-A continuous heuristic explains 99.9\,\% of the unseen pairs of \texttt{dataset\_10}, with 40\,002 pairs, in about 5 seconds.
-On the car choices, two clusters predict new customers slightly better than one, and \imp{the share of explained pairs is misleading there}, because random choices reach a higher share than the real ones.
+A continuous heuristic explains 99.9\,\% of the unseen pairs of \texttt{dataset\_10}, with 40\,002 pairs, in less than 20 seconds.
+On the car choices, two groups can be described, but \imp{the data do not prove that they exist}: they predict new customers no better than one group once we count the position of each car in the list.
 \end{recuadro}
 
 \section{The problem}\label{s:problem}
@@ -47,12 +47,14 @@ We look for two things at once. The first is a partition of the pairs into $K$ c
 
 The two questions depend on each other. With the clusters known, each function is easy to fit. With the functions known, each pair goes to the cluster that explains it best. The difficulty is to find both together.
 
-Two metrics of the course judge a solution. The \emph{explained pairs} are the share of pairs that at least one cluster explains. The \emph{clustering intersection} compares our clusters with the real ones. The code computes it as the Rand index: the share of couples of pairs that both partitions treat in the same way, together or apart. It does not depend on how the clusters are numbered. \imp{With two clusters of equal size, a random partition already scores about 0.5.}
+Two metrics of the course judge a solution. The \emph{explained pairs} are the share of pairs that at least one cluster explains. The \emph{clustering intersection} compares our clusters with the real ones. The code computes it as the Rand index: the share of couples of pairs that both partitions treat in the same way, together or apart. It does not depend on how the clusters are numbered. The formula printed in the brief is different, and we use the code, because the evaluation script runs it. \imp{With two clusters of equal size, a random partition already scores about 0.5.}
 
 \section{The decision function: a UTA model}\label{s:uta}
 We use a UTA model, as the brief asks. The value of a product is a sum with one term per criterion:
 \[ u_k(x)=\sum_{i=1}^{n}u_i^k(x_i). \]
-Each marginal function $u_i^k$ is piecewise linear and never decreases. We cut the scale of criterion $i$, from its lowest value $x_i^0$ to its highest value $x_i^L$ in the training data, into $L$ equal pieces. The function is known when we know its values $u_i^k(x_i^l)$ at the breakpoints. Between two breakpoints, the value is a linear interpolation.
+Each marginal function $u_i^k$ is piecewise linear and never decreases. We cut the scale of criterion $i$, from its lowest value $x_i^0$ to its highest value $x_i^L$ in the training data, into $L$ equal pieces. The function is known when we know its values $u_i^k(x_i^l)$ at the breakpoints. Between two breakpoints, the value is a linear interpolation: for $x_i^l\le x_i\le x_i^{l+1}$,
+\[ u_i^k(x_i)=u_i^k(x_i^l)+\frac{x_i-x_i^l}{x_i^{l+1}-x_i^l}\,\big(u_i^k(x_i^{l+1})-u_i^k(x_i^l)\big), \]
+which is linear in the values at the breakpoints. A new product outside the scale takes the value of the nearest end.
 
 Three rules fix the scale. The worst level is worth $u_i^k(x_i^0)=0$. The function increases: $u_i^k(x_i^{l+1})\ge u_i^k(x_i^l)$. The best possible product is worth $\sum_i u_i^k(x_i^L)=1$. So $u_i^k(x_i^L)$ is the weight of criterion $i$ in cluster $k$, and the weights add up to 1. This is why the model is easy to read.
 
@@ -73,26 +75,28 @@ Three rules fix the scale. The worst level is worth $u_i^k(x_i^0)=0$. The functi
 & \sigma_j\ge 0,\quad z_{jk}\in\{0,1\} && \forall j,k \notag
 \end{align}
 
-Constraint (\ref{e:pref}) is the heart of the model. When $z_{jk}=1$, it asks cluster $k$ to prefer $x^{(j)}$ by at least $\epsilon$, and $\sigma_j$ measures what is missing. When $z_{jk}=0$, the constraint must say nothing. Every value is between 0 and 1, so the left side is never below $-1$, and $M=1+\epsilon$ is the smallest constant that works. A small $M$ helps the solver.
+Constraint (\ref{e:pref}) is the heart of the model. When $z_{jk}=1$, it asks cluster $k$ to prefer $x^{(j)}$ by at least $\epsilon$, and $\sigma_j$ measures what is missing. When $z_{jk}=0$, the constraint must say nothing. Every value is between 0 and 1, so the left side is never below $-1$, and $M=1+\epsilon$ is the smallest constant that works for every possible pair. A small $M$ helps the solver.
 
 A linear program does not accept a strict inequality, and this is the reason for $\epsilon$. Constraint (\ref{e:one}) asks for exactly one cluster. This loses nothing, because a pair that two clusters explain can go to either. Constraint (\ref{e:sym}) orders the clusters by the weight of the first criterion. Without it, each solution appears $K!$ times, once for each numbering.
 
-\textbf{Size.} With $K=2$, $n=4$, $L=5$ and $P=2000$, the program has 4000 binary variables and 4000 preference constraints. The class \texttt{TwoClustersMIP} builds it with Gurobi.
+\textbf{Size.} With $K=2$, $n=4$, $L=5$ and $P=2000$, the program has 4000 binary variables and 4000 preference constraints. The brief gives 400 pairs for \texttt{dataset\_4}, and the file has 2000. The class \texttt{TwoClustersMIP} builds the program with Gurobi, with the increments $w^k$ of Section~\ref{s:uta} as variables.
+
+\textbf{The start.} We give Gurobi the solution of the heuristic of Section~\ref{s:heuristic} as a first solution. Gurobi can then only improve it. Section~\ref{s:scale} measures how much this helps.
 
 \section{Results on the first dataset}\label{s:d4}
-On all of \texttt{dataset\_4}, Gurobi proves in about 3 seconds that the total error is 0. The model explains 100\,\% of the pairs, with a Rand index of 0.999. The real clusters are only used for this check.
+On all of \texttt{dataset\_4}, Gurobi finds in about 7 seconds a solution with a total error of 0, so no solution is better. The model explains 100\,\% of the pairs, with a Rand index of 0.998. The real clusters are only used for this check.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.93\linewidth]{mip_functions}
 \caption{The marginal functions of the two clusters. The last point of each curve is the weight of the criterion.}\label{g:functions}
 \end{figure}
 
-Figure~\ref{g:functions} gives the meaning of the clusters. Both care about criterion 3, with a weight of 0.51 and 0.59. The rest separates them: cluster 1 gives 0.23 to criterion 1 and 0.26 to criterion 4, and cluster 2 gives 0.40 to criterion 2.
+Figure~\ref{g:functions} gives the meaning of the clusters. Both care about criterion 3, with a weight of 0.46 and 0.58. The rest separates them: cluster 1 gives 0.24 to criterion 1 and 0.30 to criterion 4, and cluster 2 gives 0.40 to criterion 2.
 
 \begin{recuadro}{One pair, step by step}
 In the first pair of the dataset, the customer took $x=(0.45,0.26,0.72,0.90)$ and left $y=(0.56,0.83,0.80,0.12)$.
 \begin{itemize}
-\item Cluster 1 gives $x$ the value $0.222+0.002+0.496+0.257=0.977$, and $y$ the value $0.222+0.007+0.500+0.114=0.843$. It prefers $x$, because of criterion 4.
+\item Cluster 1 gives $x$ the value $0.238+0.000+0.449+0.301=0.988$, and $y$ the value $0.239+0.003+0.456+0.143=0.841$. It prefers $x$, because of criterion 4.
 \item Cluster 2 gives $x$ the value $0.967$, and $y$ the value $0.986$. It prefers $y$, because of criterion 2.
 \end{itemize}
 Only cluster 1 explains the choice, so the pair goes to cluster 1. This is also its real cluster. (The products are rounded to two decimals, and so are the sums that come from them.)
@@ -103,9 +107,11 @@ Only cluster 1 explains the choice, so the pair goes to cluster 1. This is also 
 \caption{Each point is a pair, placed by its difference of value for each cluster. A cluster explains the pairs on the positive side of its axis. The colour is the real cluster.}\label{g:pairs}
 \end{figure}
 
-Figure~\ref{g:pairs} explains why the real clusters are so easy to recover. No pair is in the lower left corner, which would be a pair that nobody explains. Only 1\,\% of the pairs are in the upper right corner, where both clusters agree. So almost every pair names its cluster.
+Figure~\ref{g:pairs} explains why the real clusters are so easy to recover. No pair is in the lower left corner, which would be a pair that nobody explains. About 1\,\% of the pairs are in the upper right corner, where both clusters agree. So almost every pair names its cluster.
 
-\textbf{On new pairs.} The teachers run the model on another dataset, so we also tested it on pairs that it had not seen. We trained on 1600 pairs and tested on the other 400, with five different splits. The MIP explains between 98.8 and 99.5\,\% of the new pairs, with a Rand index between 0.990 and 1.000. These trainings take between 2 and 34 seconds.
+\textbf{On new pairs.} The teachers run the model on another dataset, so we also tested it on pairs that it had not seen. We trained on 1600 pairs and tested on the other 400, with five different splits. The MIP explains between 99.0 and 99.5\,\% of the new pairs, with a Rand index between 0.995 and 1.000. These trainings take between 5 and 8 seconds.
+
+\textbf{On other customers.} We also invented 20 datasets with the shape of \texttt{dataset\_4}, each with its own two clusters. In 19 of them, the MIP finds an error of 0 in at most 15 seconds, with a Rand index between 0.965 and 0.992. In the other one it reaches our limit of 60 seconds, with 99.6\,\% of the pairs explained and a Rand index of 0.878. \imp{So the method can fail to recover the clusters}, and the share of explained pairs barely shows it.
 
 \section{The choice of the minimum advantage}\label{s:epsilon}
 $\epsilon$ is the smallest difference of value that we call a preference. Table~\ref{t:epsilon} compares several values on one split, with a limit of 60 seconds for each run.
@@ -116,48 +122,55 @@ $\epsilon$ is the smallest difference of value that we call a preference. Table~
 \toprule
 $\epsilon$ & Error & Seconds & Explained, training & Explained, new pairs & Rand, new pairs\\
 \midrule
-0 & 0.000 & 32 & 98.75\,\% & 98.75\,\% & 0.990\\
-0.0001 & 0.000 & 1 & 100.00\,\% & 99.00\,\% & 0.980\\
-\textbf{0.001} & \textbf{0.000} & \textbf{9} & \textbf{100.00\,\%} & \textbf{98.75\,\%} & \textbf{0.995}\\
-0.002 & 0.009 & 60 (limit) & 99.94\,\% & 99.50\,\% & 0.985\\
+0 & 0.000 & 5 & 99.88\,\% & 99.00\,\% & 0.995\\
+0.0001 & 0.000 & 5 & 100.00\,\% & 99.00\,\% & 0.990\\
+\textbf{0.001} & \textbf{0.000} & \textbf{5} & \textbf{100.00\,\%} & \textbf{99.00\,\%} & \textbf{1.000}\\
+0.002 & 0.009 & 60 (limit) & 99.94\,\% & 99.25\,\% & 0.990\\
 0.005 & 0.125 & 60 (limit) & 99.69\,\% & 98.75\,\% & 0.990\\
 0.01 & 0.479 & 60 (limit) & 99.31\,\% & 98.50\,\% & 0.995\\
 0.02 & 1.686 & 60 (limit) & 98.88\,\% & 97.50\,\% & 1.000\\
-0.05 & 8.960 & 60 (limit) & 97.69\,\% & 96.75\,\% & 0.990\\
+0.05 & 8.959 & 60 (limit) & 97.31\,\% & 97.00\,\% & 0.990\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{itemize}
-\item \textbf{With $\epsilon=0$,} a tie costs nothing. The error is 0, but 1.25\,\% of the training pairs are not explained, because the two products get the same value.
+\item \textbf{With $\epsilon=0$,} a tie costs nothing. The error is 0, but 0.12\,\% of the training pairs are not explained, because the two products get the same value.
 \item \textbf{With a large $\epsilon$,} the model must separate products that the customer finds almost equal. From 0.002 on, Gurobi reaches the time limit with a positive error, and it explains fewer training pairs.
 \item \textbf{In between,} $\epsilon$ works as a safety margin: a preference by a wider margin should survive a small change of the functions.
 \end{itemize}
 
 \textbf{We recommend $\epsilon=0.001$.} It is the largest value that we tried for which Gurobi finds an error of 0 in one minute. With 0.002, it stops at 0.009 and does not prove that 0 is impossible. A pair then counts only if the difference is at least one thousandth of the whole scale. \imp{The differences on new pairs are small}: with 400 pairs, 0.25\,\% is a single pair, so this table does not prove that 0.001 predicts better than its neighbours. For another dataset, we would again take the largest $\epsilon$ that reaches the smallest error in the time that we have.
 
-\section{Why the program does not scale}\label{s:scale}
-We gave the MIP more and more pairs of \texttt{dataset\_10}, which has 10 criteria and 3 clusters, with a limit of 120 seconds.
+\section{How far the program scales}\label{s:scale}
+We gave the MIP more and more pairs of \texttt{dataset\_10}, which has 10 criteria and 3 clusters, with a limit of 120 seconds. We tried it alone, and with the solution of the heuristic as a start.
 
 \begin{table}[H]\centering\small
-\caption{The MIP on the first pairs of \texttt{dataset\_10}. The new pairs are the last 8002 of the dataset.}\label{t:scale}
-\begin{tabular}{@{}rrrrr@{}}
+\caption{The MIP on the first pairs of \texttt{dataset\_10}. The seconds include the heuristic. The new pairs are the last 8001 of the file, and not the random test pairs of Section~\ref{s:heuristic}.}\label{t:scale}
+\begin{tabular}{@{}rrrcrrcc@{}}
 \toprule
-Training pairs & Seconds & Error & Explained, new pairs & Rand, new pairs\\
+ & \multicolumn{3}{c}{Without the start} & \multicolumn{4}{c}{With the start}\\
+Training pairs & Seconds & Error & Rand & Seconds & Error & Explained, new pairs & Rand\\
 \midrule
-250 & 0.1 & 0.00 & 90.1\,\% & 0.569\\
-500 & 0.8 & 0.00 & 88.7\,\% & 0.557\\
-1000 & 39 & 0.00 & 94.2\,\% & 0.583\\
-2000 & 120 (limit) & 0.14 & 96.0\,\% & 0.628\\
-4000 & 120 (limit) & 0.35 & 96.8\,\% & 0.711\\
+250 & 0.1 & 0.00 & 0.569 & 2 & 0.00 & 86.2\,\% & 0.548\\
+500 & 0.5 & 0.00 & 0.557 & 3 & 0.00 & 93.4\,\% & 0.626\\
+1000 & 28 & 0.00 & 0.583 & 5 & 0.00 & 95.8\,\% & 0.662\\
+2000 & 120 (limit) & 0.13 & 0.627 & 8 & 0.00 & 97.8\,\% & 0.787\\
+4000 & 120 (limit) & 0.35 & 0.711 & 14 & 0.00 & 99.2\,\% & 0.928\\
+8000 & \multicolumn{3}{c}{not tried} & 33 & 0.00 & 99.6\,\% & 0.941\\
+16\,000 & \multicolumn{3}{c}{not tried} & 91 & 0.00 & 99.6\,\% & 0.942\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{t:scale} shows a trap. With up to 1000 pairs the program finds an error of 0, but \imp{it finds the wrong clusters}: the Rand index is close to the 0.56 of a random partition into three equal groups. With few pairs and 150 free increments, many models explain everything. More pairs would remove the wrong ones, and with 2000 pairs the program already reaches the time limit. The solution at the time limit can change a little from one run to the next.
+Two lessons come out of Table~\ref{t:scale}.
+\begin{itemize}
+\item \textbf{The start decides.} Alone, the program reaches the time limit with 2000 pairs. With the start, it solves 16\,000 pairs. The hard work is then done by the heuristic, and Gurobi removes the last errors.
+\item \textbf{\imp{An error of 0 does not mean the right clusters.}} With 1000 pairs or fewer, the Rand index is close to the 0.56 of a random partition into three equal groups. With few pairs and 150 free increments, many models explain everything. Only more pairs remove the wrong ones.
+\end{itemize}
 
 \section{The heuristic}\label{s:heuristic}
-The MIP is slow because of its binary variables. The heuristic keeps the UTA functions and replaces the assignment by a smooth one, so an ordinary descent method can solve it.
+Alone, the MIP is slow because of its binary variables. The heuristic keeps the UTA functions and replaces the assignment by a smooth one, so an ordinary descent method can solve it.
 
 \textbf{Step 1: a probability instead of a yes or no.} A customer takes $x$ and leaves $y_1,\dots,y_m$. Cluster $k$ makes this choice with the logit probability
 \[ p_{k}=\frac{1}{1+\sum_{r=1}^{m}e^{\,u_k(y_r)-u_k(x)}}. \]
@@ -167,62 +180,70 @@ With one rejected product, $p_k$ is above one half exactly when cluster $k$ expl
 \[ -\frac{1}{P}\sum_{j=1}^{P}\frac{1}{t}\log\Big(\frac{1}{K}\sum_{k=1}^{K}p_{jk}^{\,t}\Big)+\lambda\sum_{k}\lVert w^k\rVert^2\qquad\text{with } w^k\ge 0 . \]
 The exponent $t$, the \emph{sharpness}, decides what counts. With $t=1$, the formula is the average probability of the clusters. With a large $t$, only the best cluster counts, as in the MIP. The small penalty $\lambda=10^{-6}$ keeps the scale finite when the data has no noise.
 
-\textbf{Step 3: several starts.} The function has local minima. We start 12 times from random weights, on a sample of 4000 choices, and we continue with the best start on all the data. The method L-BFGS-B handles the condition $w^k\ge 0$. At the end we divide each $u_k$ by its total, which gives the UTA scale of Section~\ref{s:uta} and changes no preference inside a cluster.
+\textbf{Step 3: several starts.} The function has local minima. We start 40 times from random functions, on a sample of 4000 choices, with $\lambda=10^{-5}$ and at most 300 iterations, and we continue with the best start on all the data. The method L-BFGS-B handles the condition $w^k\ge 0$. At the end we divide each $u_k$ by its total, which gives the UTA scale of Section~\ref{s:uta} and changes no preference inside a cluster. It can move a pair that two clusters explain, because we compare the clusters on the UTA scale.
 
-\textbf{The idea that failed first.} Our first version used $t=1$, the classic mixture of probabilities. It works on \texttt{dataset\_10}, and it fails on \texttt{dataset\_4}, as Table~\ref{t:sharp} shows. The two clusters of \texttt{dataset\_4} almost always disagree, as Figure~\ref{g:pairs} showed. If one gives a choice the probability 0.95, the other gives it about 0.05, and the average is 0.5 for the right clusters and for many wrong ones. The mixture cannot tell them apart. With $t=3$, the best cluster counts more, and the problem disappears.
+\textbf{Two ideas that failed first.} Our first version used $t=1$, the classic mixture of probabilities. It works on \texttt{dataset\_10}, and it fails on \texttt{dataset\_4}, as Table~\ref{t:sharp} shows. In \texttt{dataset\_4} the two clusters disagree on almost every pair, as Figure~\ref{g:pairs} showed. If one gives a choice the probability 0.95, the other gives it about 0.05, and the average is 0.5 for the right clusters and for many wrong ones. The mixture cannot tell them apart. With $t=3$, the best cluster counts more, and the problem disappears.
+
+The second idea was to start from almost linear functions with a small scale. On invented datasets whose two clusters give similar weights to the criteria, all the starts ended in the same poor minimum. In our trials, starts with irregular functions and a larger scale solved most of these cases.
 
 \begin{table}[H]\centering\small
-\caption{Explained pairs and Rand index on new pairs. For \texttt{dataset\_4}, the lowest and the highest value of the five splits.}\label{t:sharp}
+\caption{Explained pairs and Rand index on new pairs. The $k$-means groups the differences $x-y$. For \texttt{dataset\_4}, the lowest and the highest value of the five splits.}\label{t:sharp}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
  & \multicolumn{2}{c}{\texttt{dataset\_4}} & \multicolumn{2}{c}{\texttt{dataset\_10}}\\
 Method & Explained & Rand & Explained & Rand\\
 \midrule
-MIP & 98.8 to 99.5\,\% & 0.990 to 1.000 & \multicolumn{2}{c}{too slow}\\
-\textbf{Heuristic, $t=3$} & \textbf{97.0 to 99.3\,\%} & \textbf{0.985 to 0.995} & \textbf{99.93\,\%} & \textbf{0.970}\\
-Heuristic, $t=1$ & 47.8 to 79.8\,\% & 0.500 to 0.656 & 99.75\,\% & 0.976\\
-$k$-means on $x-y$, then one UTA model per cluster & & & 98.29\,\% & 0.852\\
+MIP & 99.0 to 99.5\,\% & 0.995 to 1.000 & \multicolumn{2}{c}{not tried on all the pairs}\\
+\textbf{Heuristic, $t=3$} & \textbf{97.8 to 99.0\,\%} & \textbf{0.985 to 0.995} & \textbf{99.91\,\%} & \textbf{0.971}\\
+Heuristic, $t=1$ & 56.5 to 78.5\,\% & 0.499 to 0.653 & 99.75\,\% & 0.976\\
+$k$-means, then one UTA model each & & & 98.29\,\% & 0.852\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-We chose $t=3$ without the real clusters: among 1, 2, 3, 5, 10 and 30, it explains the most training pairs of \texttt{dataset\_10}, by a small margin. \imp{Its Rand index there is slightly below the one of $t=1$}, 0.970 against 0.976, so $t=3$ is not better in everything. It is the value that works on both datasets.
+We chose $t=3$ without the real clusters: among 1, 2, 3, 5, 10 and 30, it explains the most training pairs of \texttt{dataset\_10}, by a small margin. \imp{Its Rand index there is slightly below the one of $t=1$}, 0.971 against 0.976, so $t=3$ is not better in everything. On \texttt{dataset\_4} the values 2, 5 and 10 work as well as 3. Only $t=1$ fails, so the choice is not delicate.
 
-\textbf{Results on the 8001 test pairs of \texttt{dataset\_10}.} The training takes about 5 seconds. With five different seeds, the explained pairs stay between 99.90 and 99.94\,\%, and the Rand index is 0.970 in the five. The clusters are easy to name: one gives 0.56 of its weight to criterion 6, another gives 0.33 to each of criteria 1 and 2, and the last gives 0.35 to criterion 4 and 0.25 to criterion 10.
+\textbf{Results on the 8001 test pairs of \texttt{dataset\_10}.} The training takes between 15 and 20 seconds. With five different seeds, the explained pairs are 99.91\,\% and the Rand index is 0.970 in the five. The clusters are easy to name: one gives 0.56 of its weight to criterion 6, another gives 0.33 to each of criteria 1 and 2, and the last gives 0.35 to criterion 4 and 0.25 to criterion 10.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.56\linewidth]{heuristic_clusters}
 \caption{The heuristic on the test pairs of \texttt{dataset\_10}, with different numbers of clusters. The dataset has three real ones.}\label{g:clusters}
 \end{figure}
 
-\textbf{How many clusters.} In Figure~\ref{g:clusters}, the explained pairs rise from 63.9\,\% with one cluster to 91.1\,\% with two and 99.9\,\% with three, and then stop. The curve bends at the real number, and we can see it without the real clusters. After that point, more clusters only cut a real group into parts, and the Rand index falls.
+\textbf{How many clusters.} In Figure~\ref{g:clusters}, the explained pairs rise from 63.9\,\% with one cluster to 91.1\,\% with two and 99.9\,\% with three, and then stop. The curve bends at the real number, and we can see it without the real clusters. After that point, the Rand index falls: the extra clusters break the real groups, and one of them can mix pairs of the three.
 
 \section{A limit of the explained pairs}\label{s:limit}
-We reversed a random 5\,\% of the pairs of \texttt{dataset\_4}, and then 10\,\%. The MIP still explains 100\,\% of them, with an error of 0. Yet its clusters stay right, with a Rand index of 0.996 and 0.997.
+We reversed a random 5\,\% of the pairs of \texttt{dataset\_4}, and then 10\,\%. The MIP still explains 100\,\% of them, with an error of 0. The functions stay almost the same: on the original pairs, they still give a Rand index of 0.997 and 0.996. \imp{But the clusters of the pairs that we gave to the model are worse}, with a Rand index of 0.904 and 0.822, and the share of explained pairs does not show it.
 
-The reason is in Figure~\ref{g:pairs}. The two clusters are almost opposite, so a reversed pair of cluster 1 looks like a normal pair of cluster 2. \imp{A pair needs only one cluster, and with opposite clusters nearly any pair finds one.} The explained pairs say that the model is flexible enough. They do not say that the data is clean, nor that the clusters exist. We come to the cars with this warning.
+The reason is in Figure~\ref{g:pairs}. In this file the two clusters disagree on almost every pair, so a reversed pair of cluster 1 looks like a normal pair of cluster 2. This comes from the pairs that are in the file, and not from two opposite tastes: if we pair the same products at random, the clusters agree 59\,\% of the time, and only 71\,\% of these pairs are explained.
+
+The explained pairs say that the model is flexible enough for the pairs of the file. They do not say that the data is clean, nor that the clusters exist. We come to the cars with this warning.
 
 \section{The car choices}\label{s:cars}
 \textbf{The data.} 4654 people chose one of six cars, described on paper, in a survey published by McFadden and Train (2000). Each choice gives five pairs, the chosen car against each of the others. The logit probability of Section~\ref{s:heuristic} takes the five together, so they stay in the same cluster.
 
-\textbf{The criteria.} Eight criteria are numbers. We assumed that less is better for the price, the acceleration time, the pollution and the cost per mile, and that more is better for the range, the speed, the luggage space and the share of stations. To check this, we let the model use both directions of each criterion. \imp{TODO-DIRECTIONS}
+\textbf{The criteria.} Eight criteria are numbers. We assumed that less is better for the price, the acceleration time, the pollution and the cost per mile, and that more is better for the range, the speed, the luggage space and the share of stations. To check this, we let the model use both directions of each criterion. It gives the directions that we assumed almost all the weight. The only visible exception is the share of stations, with 0.06 in the other direction against 0.28 in ours, and the prediction of new customers does not improve.
 
-The size, the body type and the fuel have no natural order. Each of their levels is a criterion of its own, worth 0 or a positive value. We use 3 pieces, $t=1$ because real choices have noise, and $\lambda=10^{-4}$.
+The body type and the fuel have no natural order. The size has one, but a larger car is not better for everybody. So each of their levels is a criterion of its own, worth 0 or a positive value. We use 3 pieces, $t=1$ because real choices have noise, $\lambda=10^{-4}$ and 8 starts.
 
-\textbf{How we judge the model.} The real clusters do not exist here, and Section~\ref{s:limit} warns about the explained pairs. So we split the customers into five parts, and we predict each part with a model trained on the other four. The score is the logarithm of the probability of the car that each person really took. We average it over the clusters, because we do not know the cluster of a new customer.
+\begin{recuadro}{An error in the public file}
+The file names two fuels the wrong way round. Its ``methanol'' cars have no emissions, a range of 50 to 200 miles and no station at all: they are electric cars. Its ``electric'' cars have emissions and a range of 250 to 400 miles. We exchange the two names when we load the file. With the names exchanged, the simple logit of McFadden and Train gives their published results (Table 3 of the paper, with a log-likelihood of $-7391.83$), and with the names of the file it does not. The predictions do not change, but \imp{with the names of the file, the description of the clusters would be the opposite of the truth.}
+\end{recuadro}
+
+\textbf{How we judge the model.} The real clusters do not exist here, and Section~\ref{s:limit} warns about the explained pairs. So we split the customers into five parts, and we predict each part with a model trained on the other four. The score is the logarithm of the probability of the car that each person really took. We average the probability over the clusters, with equal weights, because we do not know the cluster of a new customer. We repeat everything with three different splits and give the mean.
 
 \begin{table}[H]\centering\small
-\caption{The cars, always on customers that the model has not seen. The gain compares the score with the one of one cluster, with its standard error. The last column repeats the exercise with choices drawn at random.}\label{t:cars}
+\caption{The cars, always on customers that the model has not seen. The gain compares the score with the one of one cluster, with its standard error. The last column repeats one split with choices drawn at random.}\label{t:cars}
 \begin{tabular}{@{}crrrrr@{}}
 \toprule
 $K$ & Score & Gain over $K=1$ & Right car first & Explained pairs & Explained, random choices\\
 \midrule
-1 & $-1.5958$ & & 34.8\,\% & 70.7\,\% & 50.7\,\%\\
-2 & $-1.5912$ & $0.0046\pm0.0019$ & 35.3\,\% & 86.3\,\% & 94.1\,\%\\
-3 & $-1.5951$ & $0.0007\pm0.0023$ & 35.4\,\% & 91.7\,\% & 99.3\,\%\\
-4 & $-1.5907$ & $0.0050\pm0.0026$ & 35.7\,\% & 94.6\,\% & 99.9\,\%\\
-5 & $-1.5895$ & $0.0062\pm0.0025$ & 35.6\,\% & 95.2\,\% & \\
-6 & $-1.5905$ & $0.0053\pm0.0025$ & 35.4\,\% & 95.4\,\% & \\
+1 & $-1.5959$ & & 34.6\,\% & 70.7\,\% & 50.8\,\%\\
+2 & $-1.5929$ & $0.0030\pm0.0019$ & 35.2\,\% & 86.2\,\% & 94.7\,\%\\
+3 & $-1.5941$ & $0.0017\pm0.0021$ & 35.6\,\% & 91.7\,\% & 99.0\,\%\\
+4 & $-1.5902$ & $0.0056\pm0.0024$ & 35.5\,\% & 94.5\,\% & 99.9\,\%\\
+5 & $-1.5909$ & $0.0050\pm0.0024$ & 35.7\,\% & 95.1\,\% & \\
+6 & $-1.5903$ & $0.0055\pm0.0024$ & 35.6\,\% & 95.4\,\% & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -230,39 +251,43 @@ $K$ & Score & Gain over $K=1$ & Right car first & Explained pairs & Explained, r
 Three things come out of Table~\ref{t:cars}.
 \begin{itemize}
 \item \textbf{The preferences are real, and weak.} A choice at random is right 16.7\,\% of the time, and always naming the most chosen position is right 32.2\,\%. The model reaches 35\,\%.
-\item \textbf{The clusters add little.} Their gain is between 0.001 and 0.006 per customer, while the first cluster alone gains 0.196 over a choice at random.
-\item \textbf{\imp{The explained pairs are useless here.}} From two clusters on, random choices are explained more often than the real ones.
+\item \textbf{The clusters add little.} Their gain is between 0.002 and 0.006 per customer, while the first cluster alone gains 0.196 over a choice at random. For $K=2$, the gain changes from 0.002 to 0.005 with the split.
+\item \textbf{\imp{The explained pairs are misleading from two clusters on.}} Random choices are then explained more often than the real ones.
 \end{itemize}
 
-\textbf{How many clusters.} The best score is the one of $K=5$. Two clusters are within one standard error of it, so we keep the simplest model, $K=2$.
+\textbf{The position in the list.} The six cars are not in a random order in the file. The electric cars are always first or second, and the gasoline cars always fifth or sixth. A rule that only knows how often each position is chosen scores $-1.5783$, \imp{better than all the models of Table~\ref{t:cars}}. If we add the position to the criteria, one cluster reaches $-1.5107$ and names the right car 40.2\,\% of the time. A second cluster then gains $0.0003\pm0.0016$, which is nothing, and four clusters predict worse than one, by $0.0098\pm0.0020$. The data cannot fully separate the people who like gasoline from the people who take the last cars of the list.
+
+\textbf{How many clusters.} Table~\ref{t:cars} shows a small gain with more clusters, and it disappears with the position. So prediction does not ask for more than one cluster. The brief asks us to find and describe groups, so we describe $K=2$, the simplest answer with groups. \imp{Read it as a summary of the choices, and not as proof that the market has two groups.}
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.66\linewidth]{cars_weights}
-\caption{What each cluster values. A point is the value of going from the worst level of the criterion to the best one. The scale is the one of the logit, so the two clusters can be compared.}\label{g:cars}
+\caption{What each cluster values. A point is the value of going from the worst level of the criterion to the best one. The scale is the one of the logit, which also depends on how much each group hesitates.}\label{g:cars}
 \end{figure}
 
-\textbf{What a car seller reads in Figure~\ref{g:cars}.}
+\clearpage
+\textbf{What a car seller reads in Figure~\ref{g:cars}.}\nopagebreak
 \begin{itemize}
-\item \textbf{Cluster 1, open to new fuels (2348 people).} Methanol, natural gas and electricity are all worth more than gasoline. These people care more about low pollution, and little about the number of stations.
-\item \textbf{Cluster 2, practical buyers (2306 people).} They value gasoline and electricity, and reject methanol. The price, the cost per mile and the number of stations count much more for them.
+\item \textbf{Cluster 1, practical buyers (2306 people).} The price, the cost per mile and the number of stations count much more for them. They accept methanol and gasoline, and \imp{an electric car is their worst fuel}: only 2 of them took one.
+\item \textbf{Cluster 2, open to new fuels (2348 people).} Electric, natural gas and methanol cars are all worth more than gasoline, and only one of them took a gasoline car. They care more about low pollution, and little about the cost per mile and the number of stations.
 \item \textbf{Both} want range, and both prefer a sport utility vehicle or a sports car to a station wagon.
 \end{itemize}
-The result is stable: four different seeds give the same clusters, with a Rand index of at least 0.997 between them.
 
-\textbf{With four clusters, the fuel explains the groups.} Each cluster gathers the buyers of one fuel: electric (74\,\% of its choices), natural gas (78\,\%), gasoline (86\,\%) and methanol (90\,\%). This is a clear story to tell, and it needs care. We put each person in a cluster by looking at the car that the person took, so these shares are high in part by construction.
+\textbf{How solid it is.} Four different seeds give the same clusters, with a Rand index of at least 0.998, so the method finds the same answer each time. Another sample of people would give a similar answer, and not the same one: a model trained on one half of the customers puts 88 or 96\,\% of all of them in the same cluster. The contrast in the cost per mile, the stations and the electric car is in both halves. With the position among the criteria, the contrast in the price, the cost, the stations and the pollution stays, and \imp{the electric car becomes the worst fuel of both clusters.} So the seller can trust the first contrast more than the one of the fuels.
 
-\textbf{What we cannot say.} The three facts that we know about each person do not separate the two clusters. A college education is 78 and 76\,\%, a household of more than two people is 22\,\% in both, and a short commute is 34 and 38\,\%. So a seller cannot guess the cluster of a new customer from these facts.
+\textbf{With four clusters, the fuel explains the groups.} Each cluster gathers the buyers of one fuel: methanol (76\,\% of its choices), natural gas (79\,\%), gasoline (88\,\%) and electric (89\,\%). In the electric group, 45\,\% of the people have a short commute, against 30 to 37\,\% in the others, which makes sense with a short range. This is a clear story, and it needs care: we put each person in a cluster by looking at the car that the person took, so these shares are high in part by construction.
+
+\textbf{Who is in each cluster.} The facts that we know about each person hardly separate the two clusters. A college education is 76\,\% in cluster 1 and 78\,\% in cluster 2, a household of more than two people is 22\,\% in both, and a commute of less than 5 miles is 38 and 34\,\%. So these facts are not enough to guess the cluster of a new customer. Our model does not use them, and the one of McFadden and Train does.
 
 \section{What we recommend}\label{s:end}
 \begin{itemize}
-\item Use the MIP up to about 2000 pairs with few criteria. It proves that its solution is the best one.
-\item Use the heuristic beyond that. It takes seconds, and it gives the same kind of function.
+\item Use the MIP, started from the heuristic, when an exact answer matters. When it reaches an error of 0, its solution is proved to be one of the best.
+\item Use the heuristic alone for many pairs or for noisy choices, such as the cars. It takes seconds, and it gives the same kind of function.
 \item Never judge the clusters by the explained pairs alone. Compare them with random choices, and predict new customers.
 \end{itemize}
 
-\textbf{Limits.} The marginal functions only increase, so a criterion with a best level in the middle is not well described. The number of pieces $L$ is given for the course datasets, and we fixed 3 for the cars without a full study. The heuristic does not prove that its solution is the best one.
+\textbf{Limits.} The cars are described with one value per criterion, and we do not know if the order of the file is the one that people saw. The marginal functions only increase, so a criterion with a best level in the middle is not well described. The number of pieces $L$ is given for the course datasets, and we fixed 3 for the cars without a full study. The heuristic does not prove that its solution is the best one.
 
-\textbf{How to repeat it.} The folder \texttt{Code} follows the repository of the course. \texttt{python evaluation.py data} runs the script of the teachers, and \texttt{python experiments.py} writes every number and figure of this report.
+\textbf{How to repeat it.} The folder \texttt{Code} follows the repository of the course. \texttt{python evaluation.py data} runs the script of the teachers, and \texttt{python experiments.py} writes the numbers of every table and figure of this report.
 
 \textbf{Use of AI.} The first version of the code, of the experiments and of this report was written with Claude, an AI assistant.
 

@@ -5,3 +5,5 @@ __pycache__/
 *.toc
 *.synctex.gz
 .env
+# The code is in the fork: https://github.com/osmaza17/orra-dm-2026-27
+/Code/

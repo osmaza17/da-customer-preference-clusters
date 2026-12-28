@@ -1,0 +1,55 @@
+---
+Date: 2026-12-23
+MOCs:
+  - "[[Index.base]]"
+  - "[[ORRA MENTION IN 3A - PROJECT]]"
+  - "[[DA - Decision Aid]]"
+aliases:
+Cover:
+Description: "Index of the group project of Decision Aid (DA), which finds clusters of customers and one UTA value function per cluster from observed choices: its brief, the order of the work, our models and our own documents."
+Private:
+Favorite:
+---
+The brief and its sources are in [[DA Project - Brief]].
+The rules of the project, with its grading, dates and my group, are in [[Practical Information for DA]].
+
+
+# WHERE TO BEGIN
+
+> [!todo] Proposed Order of Work
+> A proposal of [[23 12 2026]], which does not come from the brief.
+>
+> - [ ] Ask for the free academic licence of Gurobi, each member. It works for me.
+> - [ ] Review the UTA exercise of the course and its notebook.
+> - [x] Have the program solved before the second work session. Done on [[28 12 2026]], with the heuristic and the cars.
+> - [ ] Review the first version of the code and of the report, the three of us.
+> - [ ] Put the code in a repository of the group, because the script of the teachers clones it.
+> - [ ] Prepare the report and the slides in the week of the exam, which is also the week of the defence.
+
+
+# OUR MODELS
+
+> [!example] The Three Steps
+> The first version of [[28 12 2026]], which the group has not reviewed. The explanation and the numbers are in the report.
+>
+> - [ ] The program: it minimises the sum of the errors $\sigma_j$, with a binary $z_{jk}$ that assigns each pair to a cluster. It solves all of `dataset_4` in seconds and explains 100 % of the pairs, with a Rand index of 0.999.
+> - [ ] The minimum advantage: we recommend $\epsilon=0.001$, the largest value that we tried for which Gurobi finds an error of 0 in one minute.
+> - [ ] The heuristic: the same UTA functions, fitted together with a smooth objective in which one good cluster is enough. It explains 99.9 % of the unseen pairs of `dataset_10` in about 5 seconds, with a Rand index of 0.970.
+> - [ ] The cars: two clusters, one open to new fuels and one of practical buyers. They predict new customers only slightly better than one cluster.
+
+> [!warning] To Remember for the Defence
+> - [ ] The explained pairs are misleading with noisy data: on the cars, random choices reach a higher share than the real ones.
+> - [ ] The classic mixture of probabilities fails on `dataset_4`, because its two clusters are almost opposite.
+
+
+# OUR DOCUMENTS
+
+> [!success] Reports of the Group
+> - [ ] [[DA Project Report.pdf]] **(@@ pages)**: How the project works in detail and its results: the program, the choice of $\epsilon$, the heuristic, the cars and the limits. It is also the base of the report that we deliver. Its LaTeX source is [[DA Project Report.tex]].
+> - [ ] [[DA Project Roadmap.pdf]] **(## pages)**: The whole project by objectives: eight phases with their subphases, the state of each one and a Gantt, what is needed to call it finished and the open decisions. Its LaTeX source is [[DA Project Roadmap.tex]].
+
+> [!info] The Folder `Code`
+> - [ ] It has the structure of the repository of the course, and it is what we deliver. Its `README.md` gives the commands.
+> - [ ] `python/models.py` has our two classes, and `python/cars.py` reads the car choices.
+> - [ ] `evaluation.py` is the script of the teachers, unchanged.
+> - [ ] `test_models.py` is a quick check, and `experiments.py` writes every number and figure of the report to `results`.

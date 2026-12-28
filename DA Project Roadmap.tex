@@ -1,0 +1,245 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Cambria}[BoldFont={Cambria Bold},ItalicFont={Cambria Italic},BoldItalicFont={Cambria Bold Italic}]
+\setmonofont{Consolas}[Scale=0.9]
+\usepackage[english]{babel}
+\newcommand{\tFase}{Phase}
+\newcommand{\tHecha}{Finished}
+\newcommand{\tCurso}{In progress}
+\newcommand{\tNada}{Not begun}
+\newcommand{\tObjetivo}{Objective:}
+\newcommand{\tFin}{Finished when:}
+\newcommand{\tNecesita}{Needs:}
+\usepackage{microtype,xcolor,booktabs,tabularx,array,float,enumitem,tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\usepackage[font=footnotesize,skip=4pt]{caption}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\clubpenalty=10000
+\widowpenalty=10000
+\definecolor{importante}{HTML}{C00000}
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{naranja}{HTML}{C55A11}
+\newcommand{\imp}[1]{\textcolor{importante}{#1}}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\makeatletter
+\renewcommand{\@maketitle}{\begin{center}{\LARGE\bfseries\@title\par}\vskip 0.4em{\@date\par}\end{center}\vskip 0.2em}
+\makeatother
+\newcommand{\chip}[4]{\tikz[baseline=(c.base)]\node[draw=azul!70,fill=#1,text=#2,rounded corners=2pt,inner xsep=0pt,inner ysep=0.4pt,text width=1.95cm,align=center,font=\footnotesize#4](c){#3\strut};}
+\newcommand{\F}{\chip{azul}{white}{\tHecha}{\bfseries}}
+\newcommand{\I}{\chip{azul!22}{black}{\tCurso}{}}
+\newcommand{\N}{\chip{white}{black}{\tNada}{}}
+\newcommand{\gh}{0.45}
+\newcommand{\gd}{0.226}
+\newcommand{\barra}[6]{%
+  \node[anchor=base east,font=\footnotesize,inner sep=0pt] at (-4.35,-#1*\gh-0.1) {#1};
+  \node[anchor=base west,font=\footnotesize,inner sep=0pt] at (-4.2,-#1*\gh-0.1) {\hyperref[f:#1]{#6}};
+  \ifnum#4>#3 \draw[azul,dashed,fill=white] (#3*\gd,-#1*\gh+0.13) rectangle (#4*\gd,-#1*\gh-0.13);\fi
+  \ifnum#3>#2 \draw[azul,fill=#5] (#2*\gd,-#1*\gh+0.13) rectangle (#3*\gd,-#1*\gh-0.13);\fi}
+\newcommand{\dep}[3]{\fill[gray!60!black] (#2*\gd,-#1*\gh-0.13) circle (0.9pt); \draw[gray!60!black,-{Stealth[length=4.5pt]}] (#2*\gd,-#1*\gh-0.13) -- (#2*\gd,-#3*\gh+0.13);}
+\newcommand{\sigue}[4]{\draw[gray!60!black,-{Stealth[length=4.5pt]}] (#2*\gd,-#1*\gh)-|(#3*\gd,-#4*\gh+0.13);}
+\newcommand{\fase}[3]{\subsection*{\texorpdfstring{\tFase{} #1. #2\hfill{\normalfont#3}}{\tFase{} #1. #2}}\phantomsection\label{f:#1}}
+\newenvironment{subs}{\par\small\tabularx{\linewidth}{@{}L{0.75cm}Y@{\hspace{8pt}}l@{}}\toprule}{\bottomrule\endtabularx\par}
+\newcommand{\objetivo}[1]{\textbf{\tObjetivo} #1\par}
+\newcommand{\fin}[1]{\textbf{\textcolor{azul}{\tFin}} #1\par}
+\newcommand{\necesita}[1]{\textbf{\textcolor{azul}{\tNecesita}} #1\par}
+\newcommand{\fila}[5]{\hyperref[f:#1]{#1} & \textbf{#2} & #3 & #4 & #5 \\}
+\newcommand{\prop}{\textsuperscript{P}}
+
+\title{DA project on customer preferences: roadmap}
+\date{Status on 28 December 2026.}
+
+\begin{document}
+\maketitle
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}r@{\hspace{6pt}}L{4.4cm}Yl@{\hspace{8pt}}L{2.1cm}@{}}
+\toprule
+ & \tFase & What it gives & State & Needs \\
+\midrule
+\fila{1}{The brief and the tools}{The three members can run the starter code and Gurobi}{\I}{}
+\fila{2}{The MIP on paper}{The mixed-integer program (MIP) that finds the clusters and their functions at once}{\I}{}
+\fila{3}{The MIP in code}{\texttt{dataset\_4} solved, and a value of $\epsilon$ recommended}{\F}{1, 2}
+\fila{4}{The heuristic}{A method that handles thousands of pairs}{\F}{1}
+\fila{5}{The cars}{Clusters of car buyers that we can explain}{\F}{4}
+\fila{6}{The code to deliver}{A script that the teachers run with no help}{\I}{3, 4, 5}
+\fila{7}{The report}{The models, the results and the reasoning}{\I}{2, 3, 4, 5}
+\fila{8}{The delivery and the defence}{The project delivered and presented}{\N}{6, 7}
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-0.9em}
+{\footnotesize The mark \prop{} is a proposal that the group has not agreed on yet.\par}
+
+\vspace{-0.5em}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \foreach \a/\b/\m in {0/18/{December},18/49/{January}}
+    {\draw[azul!25] (\a*\gd,0)--(\a*\gd,-8.6*\gh); \node[anchor=base,font=\footnotesize\bfseries,text=azul] at (\a*\gd/2+\b*\gd/2,0.55) {\m};}
+  \draw[azul!60] (0,0)--(49*\gd,0);
+  \foreach \x/\c/\w in {4/azul/18,35/white/18,42/white/25,46/white/29}
+    {\draw[azul!60,densely dotted] (\x*\gd,0)--(\x*\gd,-8.6*\gh); \node[diamond,draw=azul,fill=\c,inner sep=1.7pt] at (\x*\gd,0) {}; \node[font=\scriptsize,inner sep=1pt] at (\x*\gd,0.27) {\w};}
+  \draw[importante,thick] (14*\gd,0)--(14*\gd,-8.6*\gh); \node[font=\scriptsize,text=importante,inner sep=1pt] at (14*\gd,0.27) {today};
+  \barra{1}{4}{14}{25}{azul!22}{The brief and the tools}
+  \barra{2}{9}{14}{25}{azul!22}{The MIP on paper}
+  \barra{3}{13}{14}{14}{azul}{The MIP in code}
+  \barra{4}{13}{14}{14}{azul}{The heuristic}
+  \barra{5}{13}{14}{14}{azul}{The cars}
+  \barra{6}{13}{14}{32}{azul!22}{The code to deliver}
+  \barra{7}{13}{14}{39}{azul!22}{The report}
+  \barra{8}{35}{35}{46}{white}{Delivery and defence}
+  \dep{2}{13.25}{3}
+  \dep{4}{13.5}{5}
+  \sigue{6}{32}{36}{8}
+  \dep{7}{38}{8}
+\end{tikzpicture}
+\caption{The Gantt. The blue part of a bar is what is done, and \textbf{the dashed part is an estimate that nobody has agreed on.} An arrow goes from a phase to one that needs it. The diamonds are the two work sessions (18 December and 18 January), the exam (25 January) and our defence (29 January).}
+\end{figure}
+
+\textbf{Where we are.}
+The two classes run through the script of the teachers, and the first version of the report explains the three steps.
+\imp{The group has not reviewed this first version yet, and it has no repository.}
+
+\textbf{The order of what is left.}
+The review of the MIP (2) and of the report (7) goes first, because every member must be able to defend all the parts.
+The repository (6) comes next, and then the slides and the defence (8).
+
+\clearpage
+\section*{The phases}
+
+\fase{1}{The brief and the tools}{\I}
+\objetivo{to know what the brief asks, and to work on the same code.}
+\begin{subs}
+1.1 & The brief, read and explained in a note, with the points where it and the code differ & \F \\
+1.2 & The group and its defence slot, written in the sheet of the course: Óscar, Pierre Simon and Henrik Berger & \F \\
+1.3 & Gurobi with no size limit for each member. It works for Óscar. The limited licence is too small for \texttt{dataset\_4} & \I \\
+1.4 & One repository for the group. The script of the teachers clones it, so the delivery needs it & \N \\
+1.5 & The code running for each member. It runs for Óscar on Windows, also with the versions of the course. \texttt{requirements.txt} replaces the environment, which has Mac packages & \I \\
+\end{subs}
+\fin{each member runs the example notebook and solves a model with more than 4000 binary variables.}
+
+\fase{2}{The MIP on paper}{\I}
+\objetivo{to write one program that finds the clusters and one UTA value function for each cluster (first step of the brief).}
+\begin{subs}
+2.1 & A first version, with its variables, its constraints and its objective, tested on 60 pairs & \F \\
+2.2 & A constraint that breaks the symmetry of the clusters, to make the search shorter\prop{} & \F \\
+2.3 & The direction of each criterion. The two datasets of the course are explained with functions that only increase, and each criterion of the cars has its own direction & \F \\
+2.4 & The final version, reviewed by the three members, with the notation of the brief & \N \\
+\end{subs}
+\fin{the three members can explain each variable and each constraint, and the notation is the one of the brief.}
+
+\fase{3}{The MIP in code}{\F}
+\objetivo{to solve the MIP on \texttt{dataset\_4}: 2000 pairs, 4 criteria, 2 clusters and 5 pieces (second step of the brief).}
+\begin{subs}
+3.1 & The class \texttt{TwoClustersMIP}, with the names and the arguments of the starter code & \F \\
+3.2 & All of \texttt{dataset\_4} solved, with its time and its gap written down & \F \\
+3.3 & The two metrics: the explained pairs, and the match with the real clusters. The real clusters are only for this check, and never enter the model & \F \\
+3.4 & The comparison of several values of $\epsilon$. We recommend 0.001 & \F \\
+3.5 & The value functions drawn, and what each cluster values & \F \\
+3.6 & A test on pairs that the model has not seen, because the teachers use another dataset\prop{} & \F \\
+\end{subs}
+\fin{the class solves \texttt{dataset\_4} through \texttt{evaluation.py}, and we have the reasons for our $\epsilon$.}
+\necesita{Gurobi (1.3) and the final version of 2.4.}
+
+\fase{4}{The heuristic}{\F}
+\objetivo{to find the clusters in a reasonable time when the MIP is too slow (third step of the brief).}
+\begin{subs}
+4.1 & The choice of the method. The brief leaves it free, and it prefers a solution that can be interpreted & \F \\
+4.2 & The class \texttt{HeuristicModel}, which must accept \texttt{n\_clusters=3}. The starter class does not & \F \\
+4.3 & \texttt{dataset\_10}: 40\,002 pairs, 10 criteria and 3 clusters, with 80\,\% to train and 20\,\% to test & \F \\
+4.4 & The comparison with the MIP on \texttt{dataset\_4}, in quality and in time\prop{} & \F \\
+4.5 & The ideas that did not work, written down for the report & \F \\
+\end{subs}
+\fin{the class trains on \texttt{dataset\_10} in a reasonable time, with its two metrics on the test pairs.}
+\necesita{the starter code of 1.5. For 4.4, the results of phase 3.}
+
+\fase{5}{The cars}{\F}
+\objetivo{to use the heuristic on choices of real products, and to explain the clusters to a car seller.}
+\begin{subs}
+5.1 & The data loaded and explored: each customer chose one of six cars & \F \\
+5.2 & Each choice turned into five pairs: the chosen car against each of the others\prop{} & \F \\
+5.3 & The encoding of the body type and the fuel, which are not numbers, and the direction of the price and the pollution, where less can be better & \F \\
+5.4 & The number of clusters, which the brief does not give for the cars. Two clusters, chosen by the prediction of new customers & \F \\
+5.5 & The model estimated, with its explained pairs. Here there are no real clusters to compare with & \F \\
+5.6 & The analysis: what each cluster values, and which customers are in it & \F \\
+\end{subs}
+\fin{each cluster has a description that a person of the business understands, and a plot that supports it.}
+\necesita{the method of phase 4.}
+
+\fase{6}{The code to deliver}{\I}
+\objetivo{to give the teachers a code that runs at the first attempt.}
+\begin{subs}
+6.1 & \texttt{python evaluation.py data} runs from the start to the end with our two classes & \F \\
+6.2 & The extra libraries in \texttt{config/env.yml} & \F \\
+6.3 & The code organised and documented, and put in a repository. Only the repository is missing & \I \\
+6.4 & A trial on the computer of another member\prop{}. A clean environment on the computer of Óscar already works & \N \\
+\end{subs}
+\fin{the script ends with no error on that computer.}
+\necesita{phases 3, 4 and 5. \imp{The teachers run this script with data that they do not give us.}}
+
+\fase{7}{The report}{\I}
+\objetivo{to explain the results and the reasoning behind them.}
+\begin{subs}
+7.1 & The MIP, with its variables, its constraints and its objective & \F \\
+7.2 & The results on \texttt{dataset\_4}, and the choice of $\epsilon$ & \F \\
+7.3 & The heuristic, and its results on \texttt{dataset\_10} & \F \\
+7.4 & The cars, with the analysis of the clusters & \F \\
+7.5 & The models that did not work, if they are interesting & \F \\
+7.6 & Our own metrics and plots, which the brief encourages & \F \\
+7.7 & The review of the first version by the three members & \N \\
+\end{subs}
+\fin{the three members have reviewed it, and each number comes from the code that we deliver.}
+\necesita{the results of phases 3, 4 and 5.}
+
+\fase{8}{The delivery and the defence}{\N}
+\objetivo{to deliver the report and the code, and to present the results to the jury.}
+\begin{subs}
+8.1 & \textbf{The delivery} of the report and of the code & \N \\
+8.2 & The slides & \N \\
+8.3 & A rehearsal in which each member can explain all the parts\prop{} & \N \\
+8.4 & \textbf{The defence}, with Jury 1. It is compulsory & \N \\
+\end{subs}
+\fin{the teachers have the report and the code, and the defence is done.}
+\necesita{phases 6 and 7. From the teachers, when and how to deliver the report and the code.}
+
+\section*{What is needed to call the project finished}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}YlL{5.4cm}@{}}
+\toprule
+What the brief asks & \tFase & Today \\
+\midrule
+A MIP that finds the clusters and their UTA functions & 2 & Written, not reviewed by the group \\
+The MIP in \texttt{TwoClustersMIP}, working on \texttt{dataset\_4} & 3 & Done \\
+A recommended value of $\epsilon$ & 3.4 & Done: 0.001 \\
+A heuristic in \texttt{HeuristicModel}, explained and working on the cars & 4, 5 & Done \\
+\texttt{evaluation.py} running with other datasets & 6.1 & Done. We cannot test the data of the teachers \\
+A code that is organised, documented and easy to run & 6 & Done, without a repository \\
+A report & 7 & First version, not reviewed \\
+An oral presentation & 8.4 & The slot is booked \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{What could change this roadmap}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}YlL{5.4cm}@{}}
+\toprule
+Open decision & Who answers & What it changes \\
+\midrule
+When and how to deliver the report and the code & The teachers & Phase 8.1 \\
+If Pierre and Henrik accept the method, or want another one & The group & Phases 4, 5 and 7 \\
+Where the repository is, and who can see it & The group & Phases 1.4 and 6.3 \\
+If the course changes the starter code & The teachers & Phases 3, 4 and 6 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\end{document}

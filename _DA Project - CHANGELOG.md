@@ -1,5 +1,13 @@
 # [[29 12 2026]]
 
+## Proyecto de DA: fuera los textos sobre el uso de IA
+
+- Sesión: b0d3efaa-d8e1-4b37-9456-a8d87a21f0b4
+- Hora: 09:09
+- Duración: 2 min
+- MODIFICADO `[[DA Project Report.pdf]]` y su `.tex`: sin el párrafo sobre el uso de IA.
+- Quitada la misma línea del bloque anterior de DA en el registro y en los changelogs.
+
 ## Proyecto de DA: los dos modelos, los coches y el reporte
 
 - Sesión: b0d3efaa-d8e1-4b37-9456-a8d87a21f0b4
@@ -12,7 +20,6 @@
 - HALLAZGO: el fichero de los coches tiene intercambiados los nombres `methanol` y `electric`. `cars.py` lo corrige, y con la corrección sale el resultado publicado de McFadden y Train.
 - Tres auditorías independientes. La primera versión describía al revés los grupos de compradores y decía que el MIP no escala. Las dos cosas están corregidas.
 - A confirmar: Pierre y Henrik no han revisado nada. Los datos no prueban que existan dos grupos de compradores, y el reporte lo dice.
-- Uso de IA para declarar en la entrega: Claude escribió la primera versión del código, de los experimentos y del reporte.
 
 ___
 

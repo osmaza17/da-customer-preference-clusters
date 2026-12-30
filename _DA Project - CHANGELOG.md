@@ -1,3 +1,16 @@
+# [[30 12 2026]]
+
+## El roadmap de DA, con barras de avance
+
+- Sesión: 015167b4-86d0-4cd6-a323-fafe0ff05aa8
+- Hora: 22:36
+- Duración: 15 min
+- MODIFICADO `[[DA Project Roadmap.pdf]]` y su `.tex`: barras de avance en vez de etiquetas de estado, y una línea breve por fase y por subfase. 5 páginas.
+- MODIFICADA `[[DA Project - Customer Preference Clusters]]`: la línea del roadmap.
+- A confirmar: los porcentajes intermedios son estimaciones, como el 35 % de 1.3 y de 1.5, que un miembro de tres tiene hechas.
+
+___
+
 # [[29 12 2026]]
 
 ## Proyecto de DA: fuera los textos sobre el uso de IA

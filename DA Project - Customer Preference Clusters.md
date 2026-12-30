@@ -47,7 +47,7 @@ The rules of the project, with its grading, dates and my group, are in [[Practic
 
 > [!success] Reports of the Group
 > - [ ] [[DA Project Report.pdf]] **(9 pages)**: How the project works in detail and its results: the program, the choice of $\epsilon$, the heuristic, the cars and the limits. It is also the base of the report that we deliver. Its LaTeX source is [[DA Project Report.tex]].
-> - [ ] [[DA Project Roadmap.pdf]] **(5 pages)**: The whole project by objectives: eight phases with their subphases, the state of each one and a Gantt, what is needed to call it finished and the open decisions. Its LaTeX source is [[DA Project Roadmap.tex]].
+> - [ ] [[DA Project Roadmap.pdf]] **(5 pages)**: The whole project by objectives: eight phases with their subphases, the progress of each one in a bar, what it gave or what it needs, and a Gantt, what is needed to call it finished and the open decisions. Its LaTeX source is [[DA Project Roadmap.tex]].
 
 > [!info] The Folder `Code`
 > - [ ] It has the structure of the repository of the course, and it is what we deliver. Its `README.md` gives the commands.

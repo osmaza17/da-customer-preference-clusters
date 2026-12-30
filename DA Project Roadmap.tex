@@ -5,13 +5,16 @@
 \setmonofont{Consolas}[Scale=0.9]
 \usepackage[english]{babel}
 \newcommand{\tFase}{Phase}
-\newcommand{\tHecha}{Finished}
-\newcommand{\tCurso}{In progress}
-\newcommand{\tNada}{Not begun}
+\newcommand{\tHecha}{Result:}
+\newcommand{\tFalta}{Missing:}
+\newcommand{\tEmpezar}{To begin:}
+\newcommand{\tPorque}{Why:}
+\newcommand{\tSuperada}{Superseded}
+\newcommand{\tDescartada}{Dropped}
 \newcommand{\tObjetivo}{Objective:}
 \newcommand{\tFin}{Finished when:}
 \newcommand{\tNecesita}{Needs:}
-\usepackage{microtype,xcolor,booktabs,tabularx,array,float,enumitem,tikz}
+\usepackage{microtype,xcolor,booktabs,tabularx,xltabular,array,float,enumitem,tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric}
 \usepackage[font=footnotesize,skip=4pt]{caption}
 \usepackage[nobottomtitles*]{titlesec}
@@ -30,10 +33,10 @@
 \makeatletter
 \renewcommand{\@maketitle}{\begin{center}{\LARGE\bfseries\@title\par}\vskip 0.4em{\@date\par}\end{center}\vskip 0.2em}
 \makeatother
-\newcommand{\chip}[4]{\tikz[baseline=(c.base)]\node[draw=azul!70,fill=#1,text=#2,rounded corners=2pt,inner xsep=0pt,inner ysep=0.4pt,text width=1.95cm,align=center,font=\footnotesize#4](c){#3\strut};}
-\newcommand{\F}{\chip{azul}{white}{\tHecha}{\bfseries}}
-\newcommand{\I}{\chip{azul!22}{black}{\tCurso}{}}
-\newcommand{\N}{\chip{white}{black}{\tNada}{}}
+\newcommand{\avance}[1]{\begin{tikzpicture}[baseline=0.4pt]\fill[azul!14] (0,0) rectangle (1.4,0.2);\ifnum#1>0 \fill[azul] (0,0) rectangle (0.014*#1,0.2);\fi\node[anchor=base east,inner sep=0pt,font=\footnotesize] at (2.45,0.015) {#1\,\%};\end{tikzpicture}}
+\newcommand{\gris}[1]{\tikz[baseline=(c.base)]\node[fill=black!14,text=black!65,inner xsep=0pt,inner ysep=0pt,text width=2.45cm,align=center,font=\footnotesize](c){#1\strut};}
+\newcommand{\superada}{\gris{\tSuperada}}
+\newcommand{\descartada}{\gris{\tDescartada}}
 \newcommand{\gh}{0.45}
 \newcommand{\gd}{0.226}
 \newcommand{\barra}[6]{%
@@ -44,7 +47,11 @@
 \newcommand{\dep}[3]{\fill[gray!60!black] (#2*\gd,-#1*\gh-0.13) circle (0.9pt); \draw[gray!60!black,-{Stealth[length=4.5pt]}] (#2*\gd,-#1*\gh-0.13) -- (#2*\gd,-#3*\gh+0.13);}
 \newcommand{\sigue}[4]{\draw[gray!60!black,-{Stealth[length=4.5pt]}] (#2*\gd,-#1*\gh)-|(#3*\gd,-#4*\gh+0.13);}
 \newcommand{\fase}[3]{\subsection*{\texorpdfstring{\tFase{} #1. #2\hfill{\normalfont#3}}{\tFase{} #1. #2}}\phantomsection\label{f:#1}}
-\newenvironment{subs}{\par\small\tabularx{\linewidth}{@{}L{0.75cm}Y@{\hspace{8pt}}l@{}}\toprule}{\bottomrule\endtabularx\par}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{0pt}
+\newenvironment{subs}{\par\small\xltabular{\linewidth}{@{}L{0.75cm}Y@{\hspace{8pt}}l@{}}\toprule\endfirsthead\midrule\endhead\midrule\endfoot\bottomrule\endlastfoot}{\endxltabular}
+\newcommand{\linea}[2]{\newline{\footnotesize\textbf{\textcolor{azul}{#1}} #2}}
+\newcommand{\sub}[4]{#1 & #3\linea{\ifnum#2=100 \tHecha\else\ifnum#2=0 \tEmpezar\else\tFalta\fi\fi}{#4} & \avance{#2} \\}
+\newcommand{\subx}[4]{#1 & #3\linea{\tPorque}{#4} & #2 \\}
 \newcommand{\objetivo}[1]{\textbf{\tObjetivo} #1\par}
 \newcommand{\fin}[1]{\textbf{\textcolor{azul}{\tFin}} #1\par}
 \newcommand{\necesita}[1]{\textbf{\textcolor{azul}{\tNecesita}} #1\par}
@@ -52,30 +59,30 @@
 \newcommand{\prop}{\textsuperscript{P}}
 
 \title{DA project on customer preferences: roadmap}
-\date{Status on 29 December 2026.}
+\date{Status on 30 December 2026.}
 
 \begin{document}
 \maketitle
 \begin{table}[H]
 \centering\small
 \renewcommand{\arraystretch}{1.3}
-\begin{tabularx}{\linewidth}{@{}r@{\hspace{6pt}}L{4.4cm}Yl@{\hspace{8pt}}L{2.1cm}@{}}
+\begin{tabularx}{\linewidth}{@{}r@{\hspace{6pt}}L{3.6cm}Yl@{\hspace{8pt}}L{4.4cm}@{}}
 \toprule
- & \tFase & What it gives & State & Needs \\
+ & \tFase & What it gives & Progress & Where it stands \\
 \midrule
-\fila{1}{The brief and the tools}{The three members can run the starter code and Gurobi}{\I}{}
-\fila{2}{The MIP on paper}{The mixed-integer program (MIP) that finds the clusters and their functions at once}{\I}{}
-\fila{3}{The MIP in code}{\texttt{dataset\_4} solved, and a value of $\epsilon$ recommended}{\F}{1, 2}
-\fila{4}{The heuristic}{A method that handles thousands of pairs}{\F}{1}
-\fila{5}{The cars}{Clusters of car buyers that we can explain}{\F}{4}
-\fila{6}{The code to deliver}{A script that the teachers run with no help}{\I}{3, 4, 5}
-\fila{7}{The report}{The models, the results and the reasoning}{\I}{2, 3, 4, 5}
-\fila{8}{The delivery and the defence}{The project delivered and presented}{\N}{6, 7}
+\fila{1}{The brief and the tools}{The three members can run the starter code and Gurobi}{\avance{75}}{Missing: Gurobi licence and code run for Pierre and Henrik.}
+\fila{2}{The MIP on paper}{The mixed-integer program (MIP) that finds the clusters and their functions at once}{\avance{75}}{Missing: the review of the program by the three members.}
+\fila{3}{The MIP in code}{\texttt{dataset\_4} solved, and a value of $\epsilon$ recommended}{\avance{100}}{Finished on 28 December: \texttt{dataset\_4} solved, $\epsilon=0.001$.}
+\fila{4}{The heuristic}{A method that handles thousands of pairs}{\avance{100}}{Finished on 28 December: 99.91\,\% of new pairs explained.}
+\fila{5}{The cars}{Clusters of car buyers that we can explain}{\avance{100}}{Finished on 29 December: two groups of car buyers described.}
+\fila{6}{The code to deliver}{A script that the teachers run with no help}{\avance{75}}{Missing: a trial on the computer of another member.}
+\fila{7}{The report}{The models, the results and the reasoning}{\avance{85}}{Missing: the review by the three members.}
+\fila{8}{The delivery and the defence}{The project delivered and presented}{\avance{0}}{To begin: the reviewed report and the delivery instructions.}
 \bottomrule
 \end{tabularx}
 \end{table}
 \vspace{-0.9em}
-{\footnotesize The mark \prop{} is a proposal that the group has not agreed on yet.\par}
+{\footnotesize The percentages between 0 and 100 are estimates. The mark \prop{} is a proposal that the group has not agreed on yet.\par}
 
 \vspace{-0.5em}
 \begin{figure}[H]
@@ -86,14 +93,14 @@
   \draw[azul!60] (0,0)--(49*\gd,0);
   \foreach \x/\c/\w in {4/azul/18,35/white/18,42/white/25,46/white/29}
     {\draw[azul!60,densely dotted] (\x*\gd,0)--(\x*\gd,-8.6*\gh); \node[diamond,draw=azul,fill=\c,inner sep=1.7pt] at (\x*\gd,0) {}; \node[font=\scriptsize,inner sep=1pt] at (\x*\gd,0.27) {\w};}
-  \draw[importante,thick] (15*\gd,0)--(15*\gd,-8.6*\gh); \node[font=\scriptsize,text=importante,inner sep=1pt] at (15*\gd,0.27) {today};
-  \barra{1}{4}{15}{25}{azul!22}{The brief and the tools}
-  \barra{2}{9}{15}{25}{azul!22}{The MIP on paper}
+  \draw[importante,thick] (16*\gd,0)--(16*\gd,-8.6*\gh); \node[font=\scriptsize,text=importante,inner sep=1pt] at (16*\gd,0.27) {today};
+  \barra{1}{4}{16}{25}{azul!22}{The brief and the tools}
+  \barra{2}{9}{16}{25}{azul!22}{The MIP on paper}
   \barra{3}{13}{15}{15}{azul}{The MIP in code}
   \barra{4}{13}{15}{15}{azul}{The heuristic}
   \barra{5}{13}{15}{15}{azul}{The cars}
-  \barra{6}{13}{15}{32}{azul!22}{The code to deliver}
-  \barra{7}{13}{15}{39}{azul!22}{The report}
+  \barra{6}{13}{16}{32}{azul!22}{The code to deliver}
+  \barra{7}{13}{16}{39}{azul!22}{The report}
   \barra{8}{35}{35}{46}{white}{Delivery and defence}
   \dep{2}{13.25}{3}
   \dep{4}{13.5}{5}
@@ -115,97 +122,97 @@ The trial on another computer (6) comes next, and then the slides and the defenc
 \clearpage
 \section*{The phases}
 
-\fase{1}{The brief and the tools}{\I}
+\fase{1}{The brief and the tools}{\avance{75}}
 \objetivo{to know what the brief asks, and to work on the same code.}
 \begin{subs}
-1.1 & The brief, read and explained in a note, with the points where it and the code differ & \F \\
-1.2 & The group and its defence slot, written in the sheet of the course: Óscar, Pierre Simon and Henrik Berger & \F \\
-1.3 & Gurobi with no size limit for each member. It works for Óscar. The limited licence is too small for \texttt{dataset\_4} & \I \\
-1.4 & One repository, which the script of the teachers can clone: a fork of the one of the course & \F \\
-1.5 & The code running for each member. It runs for Óscar on Windows, also with the versions of the course. \texttt{requirements.txt} replaces the environment, which has Mac packages & \I \\
+\sub{1.1}{100}{The brief, read and explained in a note, with the points where it and the code differ}{Finished on 23 December. The note lists 9 differences between the brief and the code.}
+\sub{1.2}{100}{The group and its defence slot, written in the sheet of the course: Óscar, Pierre Simon and Henrik Berger}{Finished on 22 December. Our defence is on 29 January at 10:30, with Jury 1.}
+\sub{1.3}{35}{Gurobi with no size limit for each member}{The licence of Pierre and Henrik. Óscar has it. The limited licence is too small for \texttt{dataset\_4}.}
+\sub{1.4}{100}{One repository, which the script of the teachers can clone: a fork of the one of the course}{Finished on 28 December. The public fork is \texttt{orra-dm-2026-27}.}
+\sub{1.5}{35}{The code running for each member}{The code for Pierre and Henrik. It runs for Óscar on Windows, also with the versions of the course. \texttt{requirements.txt} replaces the Mac environment.}
 \end{subs}
 \fin{each member runs the example notebook and solves a model with more than 4000 binary variables.}
 
-\fase{2}{The MIP on paper}{\I}
+\fase{2}{The MIP on paper}{\avance{75}}
 \objetivo{to write one program that finds the clusters and one UTA value function for each cluster (first step of the brief).}
 \begin{subs}
-2.1 & A first version, with its variables, its constraints and its objective, tested on 60 pairs & \F \\
-2.2 & A constraint that breaks the symmetry of the clusters, to make the search shorter\prop{} & \F \\
-2.3 & The direction of each criterion. The two datasets of the course are explained with functions that only increase, and each criterion of the cars has its own direction & \F \\
-2.4 & The final version, reviewed by the three members, with the notation of the brief & \N \\
+\sub{2.1}{100}{A first version, with its variables, its constraints and its objective}{Finished. It was tested on 60 pairs.}
+\sub{2.2}{100}{A constraint that breaks the symmetry of the clusters, to make the search shorter\prop{}}{Finished on 28 December. The clusters are ordered by the weight of the first criterion.}
+\sub{2.3}{100}{The direction of each criterion. The two datasets of the course are explained with functions that only increase, and each criterion of the cars has its own direction}{Finished on 29 December. Cars tested with both directions: only the share of stations differs visibly, 0.06 against 0.28.}
+\sub{2.4}{0}{The final version, reviewed by the three members, with the notation of the brief}{Óscar, Pierre and Henrik read the program as the report states it.}
 \end{subs}
 \fin{the three members can explain each variable and each constraint, and the notation is the one of the brief.}
 
-\fase{3}{The MIP in code}{\F}
+\fase{3}{The MIP in code}{\avance{100}}
 \objetivo{to solve the MIP on \texttt{dataset\_4}: 2000 pairs, 4 criteria, 2 clusters and 5 pieces (second step of the brief).}
 \begin{subs}
-3.1 & The class \texttt{TwoClustersMIP}, with the names and the arguments of the starter code & \F \\
-3.2 & All of \texttt{dataset\_4} solved, with its time and its gap written down & \F \\
-3.3 & The two metrics: the explained pairs, and the match with the real clusters. The real clusters are only for this check, and never enter the model & \F \\
-3.4 & The comparison of several values of $\epsilon$. We recommend 0.001 & \F \\
-3.5 & The value functions drawn, and what each cluster values & \F \\
-3.6 & A test on pairs that the model has not seen, because the teachers use another dataset\prop{} & \F \\
+\sub{3.1}{100}{The class \texttt{TwoClustersMIP}, with the names and the arguments of the starter code}{Finished on 28 December. The class passes through \texttt{evaluation.py} with no error.}
+\sub{3.2}{100}{All of \texttt{dataset\_4} solved, with its time and its gap written down}{Finished on 28 December. Final figures: Solved in about 7 seconds, with a total error of 0.}
+\sub{3.3}{100}{The two metrics: the explained pairs, and the match with the real clusters. The real clusters are only for this check, and never enter the model}{Finished on 28 December. Final figures: Explained pairs 100\,\%, Rand index 0.998.}
+\sub{3.4}{100}{The comparison of several values of $\epsilon$}{Finished on 28 December. $\epsilon=0.001$ is the largest value tried with an error of 0 in one minute.}
+\sub{3.5}{100}{The value functions drawn, and what each cluster values}{Finished on 28 December. Criterion 3 matters to both clusters, with final weights of 0.46 and 0.58.}
+\sub{3.6}{100}{A test on pairs that the model has not seen, because the teachers use another dataset\prop{}}{Finished on 28 December. Final figures: The program explains 99.0 to 99.5\,\% of new pairs.}
 \end{subs}
 \fin{the class solves \texttt{dataset\_4} through \texttt{evaluation.py}, and we have the reasons for our $\epsilon$.}
 \necesita{Gurobi (1.3) and the MIP of phase 2. If the review of 2.4 changes the MIP, this phase opens again.}
 
-\fase{4}{The heuristic}{\F}
+\fase{4}{The heuristic}{\avance{100}}
 \objetivo{to find the clusters in a reasonable time when the MIP is too slow (third step of the brief).}
 \begin{subs}
-4.1 & The choice of the method. The brief leaves it free, and it prefers a solution that can be interpreted & \F \\
-4.2 & The class \texttt{HeuristicModel}, which must accept \texttt{n\_clusters=3}. The starter class does not & \F \\
-4.3 & \texttt{dataset\_10}: 40\,002 pairs, 10 criteria and 3 clusters, with 80\,\% to train and 20\,\% to test & \F \\
-4.4 & The comparison with the MIP on \texttt{dataset\_4}, in quality and in time\prop{} & \F \\
-4.5 & The ideas that did not work, written down for the report & \F \\
+\sub{4.1}{100}{The choice of the method. The brief leaves it free, and it prefers a solution that can be interpreted}{Finished on 28 December. A smooth version of the assignment that keeps the UTA functions.}
+\sub{4.2}{100}{The class \texttt{HeuristicModel}, which must accept \texttt{n\_clusters=3}. The starter class does not}{Finished on 28 December. It runs with 3 clusters.}
+\sub{4.3}{100}{\texttt{dataset\_10}: 40\,002 pairs, 10 criteria and 3 clusters, with 80\,\% to train and 20\,\% to test}{Finished on 28 December. Final figures: Test pairs: 99.91\,\% explained, Rand index 0.971, training in 15 to 20 seconds.}
+\sub{4.4}{100}{The comparison with the MIP on \texttt{dataset\_4}, in quality and in time\prop{}}{Finished on 28 December. Final figures: On new pairs, the MIP explains 99.0 to 99.5\,\%, the heuristic 97.8 to 99.0\,\%.}
+\sub{4.5}{100}{The ideas that did not work, written down for the report}{Finished on 28 December. The report explains two ideas that failed.}
 \end{subs}
 \fin{the class trains on \texttt{dataset\_10} in a reasonable time, with its two metrics on the test pairs.}
 \necesita{the starter code of 1.5. For 4.4, the results of phase 3.}
 
-\fase{5}{The cars}{\F}
+\fase{5}{The cars}{\avance{100}}
 \objetivo{to use the heuristic on choices of real products, and to explain the clusters to a car seller.}
 \begin{subs}
-5.1 & The data loaded and explored: each customer chose one of six cars & \F \\
-5.2 & Each choice turned into five pairs: the chosen car against each of the others\prop{} & \F \\
-5.3 & The encoding of the body type and the fuel, which are not numbers, and the direction of the price and the pollution, where less can be better & \F \\
-5.4 & The number of clusters, which the brief does not give for the cars. We describe two, and with the position of each car the prediction does not ask for more than one & \F \\
-5.5 & The model estimated, with its explained pairs. Here there are no real clusters to compare with & \F \\
-5.6 & The analysis: what each cluster values, and which customers are in it & \F \\
+\sub{5.1}{100}{The data loaded and explored: each customer chose one of six cars}{Finished on 28 December. The data has 4654 people.}
+\sub{5.2}{100}{Each choice turned into five pairs: the chosen car against each of the others\prop{}}{Finished on 28 December. The five pairs of a person stay in the same cluster.}
+\sub{5.3}{100}{The encoding of the body type and the fuel, which are not numbers, and the direction of the price and the pollution, where less can be better}{Finished on 29 December. The fuel names swapped in the public file are corrected.}
+\sub{5.4}{100}{The number of clusters, which the brief does not give for the cars. With the position of each car, the prediction does not ask for more than one}{Finished on 29 December, with 2 clusters.}
+\sub{5.5}{100}{The model estimated, with its explained pairs. Here there are no real clusters to compare with}{Finished on 29 December. With two clusters, 86.2\,\% of pairs are explained and the chosen car ranks first for 35.2\,\%.}
+\sub{5.6}{100}{The analysis: what each cluster values, and which customers are in it}{Finished on 29 December. Practical buyers (2306 people) and buyers open to new fuels (2348).}
 \end{subs}
 \fin{each cluster has a description that a person of the business understands, and a plot that supports it.}
 \necesita{the method of phase 4.}
 
-\fase{6}{The code to deliver}{\I}
+\fase{6}{The code to deliver}{\avance{75}}
 \objetivo{to give the teachers a code that runs at the first attempt.}
 \begin{subs}
-6.1 & \texttt{python evaluation.py data} runs from the start to the end with our two classes & \F \\
-6.2 & The extra libraries in \texttt{config/env.yml} & \F \\
-6.3 & The code organised and documented, and put in a repository & \F \\
-6.4 & A trial on the computer of another member\prop{}. A clean environment on the computer of Óscar already works & \N \\
+\sub{6.1}{100}{\texttt{python evaluation.py data} runs from the start to the end with our two classes}{Finished on 28 December. It ends with no error.}
+\sub{6.2}{100}{The extra libraries in \texttt{config/env.yml}}{Finished on 28 December. \texttt{scikit-learn} added, only for the experiments.}
+\sub{6.3}{100}{The code organised and documented, and put in a repository}{Finished on 28 December, in the public fork of the course repository.}
+\sub{6.4}{0}{A trial on the computer of another member\prop{}}{A member with an unlimited Gurobi licence. A clean environment already works for Óscar.}
 \end{subs}
 \fin{the script ends with no error on that computer.}
 \necesita{phases 3, 4 and 5. \imp{The teachers run this script with data that they do not give us.}}
 
-\fase{7}{The report}{\I}
+\fase{7}{The report}{\avance{85}}
 \objetivo{to explain the results and the reasoning behind them.}
 \begin{subs}
-7.1 & The MIP, with its variables, its constraints and its objective & \F \\
-7.2 & The results on \texttt{dataset\_4}, and the choice of $\epsilon$ & \F \\
-7.3 & The heuristic, and its results on \texttt{dataset\_10} & \F \\
-7.4 & The cars, with the analysis of the clusters & \F \\
-7.5 & The models that did not work, if they are interesting & \F \\
-7.6 & Our own metrics and plots, which the brief encourages & \F \\
-7.7 & The review of the first version by the three members & \N \\
+\sub{7.1}{100}{The MIP, with its variables, its constraints and its objective}{Finished on 29 December, in the section on the mixed-integer program.}
+\sub{7.2}{100}{The results on \texttt{dataset\_4}, and the choice of $\epsilon$}{Finished on 29 December. $\epsilon=0.001$, 100\,\% explained, Rand index 0.998.}
+\sub{7.3}{100}{The heuristic, and its results on \texttt{dataset\_10}}{Finished on 29 December. 99.91\,\% of test pairs explained.}
+\sub{7.4}{100}{The cars, with the analysis of the clusters}{Finished on 29 December, with two clusters described.}
+\sub{7.5}{100}{The models that did not work, if they are interesting}{Finished on 29 December. Two failed ideas are explained.}
+\sub{7.6}{100}{Our own metrics and plots, which the brief encourages}{Finished on 29 December. Among them: a comparison with random choices and a test with reversed pairs.}
+\sub{7.7}{0}{The review of the first version by the three members}{Each of the three members reads the 9-page report.}
 \end{subs}
 \fin{the three members have reviewed it, and each number comes from the code that we deliver.}
 \necesita{the results of phases 3, 4 and 5.}
 
-\fase{8}{The delivery and the defence}{\N}
+\fase{8}{The delivery and the defence}{\avance{0}}
 \objetivo{to deliver the report and the code, and to present the results to the jury.}
 \begin{subs}
-8.1 & \textbf{The delivery} of the report and of the code & \N \\
-8.2 & The slides & \N \\
-8.3 & A rehearsal in which each member can explain all the parts\prop{} & \N \\
-8.4 & \textbf{The defence}, with Jury 1. It is compulsory & \N \\
+\sub{8.1}{0}{\textbf{The delivery} of the report and of the code}{The teachers must say when and how to deliver.}
+\sub{8.2}{0}{The slides}{The group reviews the report, the base of the slides.}
+\sub{8.3}{0}{A rehearsal in which each member can explain all the parts\prop{}}{The slides.}
+\sub{8.4}{0}{\textbf{The defence}, with Jury 1. It is compulsory}{The slides. The slot is 29 January at 10:30, with Jury 1.}
 \end{subs}
 \fin{the teachers have the report and the code, and the defence is done.}
 \necesita{phases 6 and 7. From the teachers, when and how to deliver the report and the code.}

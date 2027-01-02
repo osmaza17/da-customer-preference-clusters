@@ -1,3 +1,15 @@
+# [[02 01 2027]]
+
+## DA: el reporte ya está en Overleaf
+
+- Sesión: 78499c76-ed8c-481d-af10-2239f8b535eb
+- Hora: 07:12
+- Duración: 3 min
+- MODIFICADA `[[DA Project - Customer Preference Clusters]]`: enlace al proyecto de Overleaf, donde el grupo edita el reporte.
+- En Overleaf, el reporte compila en 9 páginas con XeLaTeX y con otras fuentes que el local. El enlace de edición se envió al grupo del proyecto.
+
+___
+
 # [[30 12 2026]]
 
 ## El roadmap de DA, con barras de avance
